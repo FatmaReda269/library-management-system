@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set active = 'panel' %}
+{% block title %}Desk{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow reveal" id="deskDate">The front desk</p>
+      <h1 class="display reveal" style="--d:.06s">The <em>desk.</em></h1>
+    </div>
+    <button class="btn primary reveal" style="--d:.12s" id="quickAdd">+ Add a book</button>
+  </div>
+
+  <div class="seg reveal" style="--d:.16s" id="tabs" role="tablist">
+    <span class="seg-pill"></span>
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="requests">Requests<span class="nav-count" id="pendingCount"></span></button>
+    <button data-tab="loans">On loan</button>
+    <button data-tab="queue">Waitlists</button>
+    <button data-tab="books">Catalogue</button>
+    <button data-tab="categories">Sections</button>
+    <button data-tab="members">Members</button>
+  </div>
+
+  <div id="view" style="margin-top:26px"></div>
+</main>
+
+<dialog id="bookDlg">
+  <form id="bookForm" method="dialog" class="dlg">
+    <div class="dlg-preview"><div class="tilt" id="dlgTilt"><div id="dlgCover"></div></div></div>
+    <div>
+      <h3 id="bookDlgTitle">Add a book</h3>
+      <label for="f-title">Title</label><input id="f-title" required>
+      <label for="f-author">Author</label><input id="f-author" required>
+      <div class="two">
+        <div><label for="f-isbn">ISBN</label><input id="f-isbn" required inputmode="numeric"></div>
+        <div><label for="f-total">Total copies</label><input id="f-total" type="number" min="0" required></div>
+      </div>
+      <label for="f-cat">Section</label><select id="f-cat"></select>
+      <label for="f-cover">Cover image link</label>
+      <button type="button" class="link-btn" id="autoCover">Use cover from ISBN</button>
+      <input id="f-cover" placeholder="https://…  (empty = found automatically by ISBN)">
+      <label for="f-desc">Description</label><textarea id="f-desc" maxlength="600" placeholder="A short blurb shown on the book page"></textarea>
+      <div class="msg" id="bookMsg"></div>
+      <div class="dlg-actions">
+        <button type="button" class="btn ghost" id="bookCancel">Cancel</button>
+        <button class="btn primary" id="bookSave">Save book</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/librarian.js"></script>
+{% endblock %}

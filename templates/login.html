@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>Welcome · Folio Library</title>
+</head>
+<body data-no-palette="1">
+  <main class="login">
+    <section class="login-art" aria-hidden="true">
+      <div class="wall-col" id="wall1"></div>
+      <div class="wall-col" id="wall2"></div>
+      <div class="wall-col" id="wall3"></div>
+      <div class="wall-col" id="wall4"></div>
+      <div class="login-quote">
+        <div class="display">Small habits.<br><em>Remarkable</em> shelves.</div>
+        <p>Folio — Library Management System · IT 205 · Team 2</p>
+      </div>
+    </section>
+
+    <section class="login-side">
+      <button class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch light or dark mode">{% include "_theme_icon.html" %}</button>
+      <div class="login-card">
+        <a class="brand"><span class="brand-mark">f</span>Folio<b>.</b></a>
+        <h1 class="display" id="formTitle">Welcome <em>back.</em></h1>
+        <p class="sub" id="formSub">Sign in to borrow, reserve and renew books.</p>
+
+        <form id="login-form" class="form-swap">
+          <div class="role-toggle" id="roleToggle">
+            <span class="rt-pill"></span>
+            <button type="button" data-role="member" class="on">Member</button>
+            <button type="button" data-role="librarian">Librarian</button>
+          </div>
+          <input type="hidden" id="l-role" value="member">
+          <label for="l-email">Email</label>
+          <input id="l-email" type="email" autocomplete="username" placeholder="you@example.com">
+          <label for="l-pass">Password</label>
+          <input id="l-pass" type="password" autocomplete="current-password" placeholder="••••••••">
+          <div class="msg" id="l-msg"></div>
+          <button class="btn primary big block">Sign in</button>
+          <div class="switch-link">New here? <button type="button" id="toRegister">Create a member account</button></div>
+          <div class="demo">
+            <label style="margin:0 0 2px">Try a demo account</label>
+            <button type="button" class="demo-btn" data-demo="librarian">
+              <span class="avatar" style="--av:#e3e9fd">SH</span>
+              <span><b>Sara · Librarian</b><small>librarian@example.com</small></span><span class="arrow">&rarr;</span>
+            </button>
+            <button type="button" class="demo-btn" data-demo="member">
+              <span class="avatar" style="--av:#fbe2d7">MA</span>
+              <span><b>Mona · Member</b><small>mona@example.com</small></span><span class="arrow">&rarr;</span>
+            </button>
+          </div>
+        </form>
+
+        <form id="register-form" class="form-swap" hidden>
+          <label for="r-name">Full name</label>
+          <input id="r-name" placeholder="Your full name" autocomplete="name">
+          <label for="r-email">Email</label>
+          <input id="r-email" type="email" placeholder="you@example.com" autocomplete="email">
+          <div class="two">
+            <div><label for="r-pass">Password</label><input id="r-pass" type="password" autocomplete="new-password" placeholder="6+ characters"></div>
+            <div><label for="r-phone">Phone (optional)</label><input id="r-phone" autocomplete="tel"></div>
+          </div>
+          <div class="msg" id="r-msg"></div>
+          <button class="btn primary big block">Create account</button>
+          <div class="switch-link">Already a member? <button type="button" id="toLogin">Sign in</button></div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Not needed by the running app; keeps the serverless bundle small
+docs/
+submission/
+tests/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env

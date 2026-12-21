@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>{% block title %}Folio{% endblock %} · Folio Library</title>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="Folio home"><span class="brand-mark">f</span>Folio<b>.</b></a>
+    <nav class="nav" aria-label="Main">
+      <span class="nav-pill"></span>
+      <a href="/hall" class="{{ 'active' if active == 'hall' }}">Discover</a>
+      {% if user.role == 'member' %}
+      <a href="/my-books" data-shelf-link class="{{ 'active' if active == 'mine' }}">My shelf<span class="nav-count" id="navCount"></span></a>
+      {% else %}
+      <a href="/librarian" data-shelf-link class="{{ 'active' if active == 'panel' }}">Desk<span class="nav-count" id="navCount"></span></a>
+      {% endif %}
+    </nav>
+    <div class="top-spacer"></div>
+    <button class="search-pill" data-open-palette aria-label="Search books">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Search the library</span><kbd>/</kbd>
+    </button>
+    <button class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch light or dark mode">{% include "_theme_icon.html" %}</button>
+    <div class="user-chip">
+      <span class="avatar" id="meAvatar">{{ user.name[:1] }}</span>
+      <span class="who-text"><b>{{ user.name }}</b><br><span class="role">{{ user.role }}</span></span>
+    </div>
+    <button class="btn ghost small" onclick="logout()">Log out</button>
+  </header>
+
+  {% block content %}{% endblock %}
+
+  <script>const ROLE = "{{ user.role }}"; const ME = {{ user.name | tojson }};</script>
+  <script src="/static/js/common.js"></script>
+  <script>
+    // avatar colour + live counter in the nav (active loans for members, pending requests for librarians)
+    document.getElementById('meAvatar').outerHTML = avatar(ME);
+    window.refreshNavCount = async function () {
+      try {
+        const el = document.getElementById('navCount');
+        if (ROLE === 'member') {
+          const list = await api('/borrowings');
+          el.textContent = list.filter(b => b.status === 'Pending' || b.status === 'Borrowed').length || '';
+        } else {
+          const d = await api('/dashboard');
+          el.textContent = d.pending || '';
+        }
+      } catch (e) { /* not important */ }
+    };
+    refreshNavCount();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

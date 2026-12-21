@@ -1,0 +1,380 @@
+[
+  {
+    "id": "TC-01",
+    "title": "Librarian login",
+    "expected": "200 and role librarian",
+    "kind": "Valid input",
+    "actual": "200, role librarian",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-02",
+    "title": "Member login",
+    "expected": "200 and role member",
+    "kind": "Valid input",
+    "actual": "200, role member",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-03",
+    "title": "Register a new member",
+    "expected": "201 and a new row in members",
+    "kind": "Valid input",
+    "actual": "201, 1 row saved (email stored in lower case)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-04",
+    "title": "Search by title",
+    "expected": "200 and Clean Code is in the result",
+    "kind": "Valid input",
+    "actual": "200, results: ['Clean Code']",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-05",
+    "title": "Request an available book (Borrow Book workflow)",
+    "expected": "201, record Pending, available copies 1 -> 0",
+    "kind": "Valid input",
+    "actual": "201, status Pending, copies 1 -> 0",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-06",
+    "title": "Librarian approves a pending request",
+    "expected": "200 and status Borrowed",
+    "kind": "Valid input",
+    "actual": "200, status Borrowed",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-07",
+    "title": "Librarian records a return",
+    "expected": "200, status Returned, return_date set, copies +1",
+    "kind": "Valid input",
+    "actual": "200, status Returned, return_date set: True, copies 3 -> 4",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-08",
+    "title": "Librarian records a direct borrow",
+    "expected": "201, status Borrowed, copies -1",
+    "kind": "Valid input",
+    "actual": "201, status Borrowed, copies 1 -> 0",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-09",
+    "title": "Member renews a borrowed book once",
+    "expected": "200, renewal_count 1, due date +7 days",
+    "kind": "Valid input",
+    "actual": "200, renewal_count 1, due date moved 7 days",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-10",
+    "title": "Reservation queue: returned copy goes to the first waiting member",
+    "expected": "Laila gets a Pending record and her reservation becomes Fulfilled",
+    "kind": "Valid input",
+    "actual": "reserve 201, reject 200, Laila record Pending, reservation Fulfilled",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-11",
+    "title": "Librarian dashboard",
+    "expected": "200 and totals match the database",
+    "kind": "Valid input",
+    "actual": "books 24/24, members 3/3, borrowed 2, overdue 1",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-12",
+    "title": "Member sees only their own borrowing history",
+    "expected": "Only Mona's records",
+    "kind": "Valid input",
+    "actual": "2 records, members: ['Mona Adel']",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-13",
+    "title": "Borrow request without a book id",
+    "expected": "400 and a message, no record created",
+    "kind": "Missing or invalid input",
+    "actual": "400, 'Book must be a whole number', rows 4 -> 4",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-14",
+    "title": "Login with a wrong password",
+    "expected": "401 Wrong email or password",
+    "kind": "Missing or invalid input",
+    "actual": "401, 'Wrong email or password'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-15",
+    "title": "Register with a bad email",
+    "expected": "400 Email format is not valid",
+    "kind": "Missing or invalid input",
+    "actual": "400, 'Email format is not valid'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-16",
+    "title": "Register with a short password",
+    "expected": "400 and a message about 6 characters",
+    "kind": "Missing or invalid input",
+    "actual": "400, 'Password must be at least 6 characters'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-17",
+    "title": "Add a book with an invalid ISBN",
+    "expected": "400 and no book added",
+    "kind": "Missing or invalid input",
+    "actual": "400, 'ISBN must be 10 characters (last may be X) or 13 digits', books 24 -> 24",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-18",
+    "title": "Add a book with negative copies",
+    "expected": "400 and no book added",
+    "kind": "Missing or invalid input",
+    "actual": "400, 'Total copies must be at least 0'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-19",
+    "title": "Request without logging in",
+    "expected": "401 Please log in first",
+    "kind": "Missing or invalid input",
+    "actual": "401, 'Please log in first'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-20",
+    "title": "Member tries a librarian action",
+    "expected": "403 and nothing changes",
+    "kind": "Missing or invalid input",
+    "actual": "403, record 4 is still Pending",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-21",
+    "title": "Search text with SQL characters",
+    "expected": "200 and no error (parameters are used)",
+    "kind": "Missing or invalid input",
+    "actual": "200, 0 results, books table still has 24 rows",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-22",
+    "title": "Borrow a book with no copies left (Phase 1 error case)",
+    "expected": "409 Book not available, no record, copies stay 0",
+    "kind": "Business rule",
+    "actual": "409 'Book not available', rows 5 -> 5, copies 0",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-23",
+    "title": "Borrow a book the member already holds",
+    "expected": "409 and copies not reduced twice",
+    "kind": "Business rule",
+    "actual": "409 'This member already has this book', copies 3 -> 3",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-24",
+    "title": "Register with an email that already exists",
+    "expected": "409 already registered",
+    "kind": "Business rule",
+    "actual": "409 'This email is already registered'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-25",
+    "title": "Add a book with a duplicate ISBN",
+    "expected": "409 and no second row",
+    "kind": "Business rule",
+    "actual": "409 'A book with this ISBN already exists', rows with this ISBN: 1",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-26",
+    "title": "Delete a book that has borrowing records",
+    "expected": "409 and the book stays",
+    "kind": "Business rule",
+    "actual": "409 'This book has borrowing records or reservations, so it cannot be deleted', book still exists: True",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-27",
+    "title": "Delete a category that still has books",
+    "expected": "409 and the category stays",
+    "kind": "Business rule",
+    "actual": "409 'This category still has books, move or delete them first'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-28",
+    "title": "Renew the same book twice",
+    "expected": "Second renewal 409",
+    "kind": "Business rule",
+    "actual": "first 200, second 409 'This book was already renewed once', renewal_count 1",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-29",
+    "title": "Renew an overdue book",
+    "expected": "409 return it instead",
+    "kind": "Business rule",
+    "actual": "409 'This book is overdue, please return it instead of renewing'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-30",
+    "title": "Renew a book while another member is waiting",
+    "expected": "409 Cannot renew",
+    "kind": "Business rule",
+    "actual": "reserve 201, renew 409 'Cannot renew, another member is waiting for this book'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-31",
+    "title": "Reserve a book that has free copies",
+    "expected": "409 request it instead",
+    "kind": "Business rule",
+    "actual": "409 'This book has free copies, request it instead of reserving'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-32",
+    "title": "Reserve the same book twice",
+    "expected": "Second reservation 409, one Waiting row",
+    "kind": "Business rule",
+    "actual": "first 201, second 409, waiting rows 1",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-33",
+    "title": "Approve a record that is not Pending",
+    "expected": "409 and status unchanged",
+    "kind": "Business rule",
+    "actual": "409 'Only pending requests can be approved (this one is Borrowed)', status Borrowed",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-34",
+    "title": "Two members request the last copy at the same moment",
+    "expected": "Exactly one 201 and one 409, available copies 0 (never negative)",
+    "kind": "Business rule",
+    "actual": "status codes [201, 409], copies left 0",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-35",
+    "title": "Database is down",
+    "expected": "503 with a short message, no crash",
+    "kind": "Server / database error",
+    "actual": "503 'The database is not available right now, please try again'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-36",
+    "title": "Failure in the middle of a borrow (after the insert)",
+    "expected": "500 message, transaction rolled back: no borrowing row, copies unchanged",
+    "kind": "Server / database error",
+    "actual": "500 'Something went wrong on the server', rows 4 -> 4, copies 1 -> 1",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-37",
+    "title": "Double click: the same request sent twice",
+    "expected": "One 201, one 409, one record only",
+    "kind": "Server / database error",
+    "actual": "201 then 409, pending rows 1",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-38",
+    "title": "Request body is not JSON",
+    "expected": "400 and a message",
+    "kind": "Server / database error",
+    "actual": "400 'Request body must be JSON'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-39",
+    "title": "Database CHECK blocks negative available copies",
+    "expected": "Database refuses the update",
+    "kind": "Server / database error",
+    "actual": "CHECK constraint chk_available refused the update",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-40",
+    "title": "Login with a number as password",
+    "expected": "400 Password must be text, not 500",
+    "kind": "Missing or invalid input",
+    "actual": "400, 'Password must be text'",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-41",
+    "title": "Register with a number as password",
+    "expected": "400 and no member added",
+    "kind": "Missing or invalid input",
+    "actual": "400, 'Password must be at least 6 characters', members 3 -> 3",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "TC-42",
+    "title": "Wrong types: number as a name, decimal copies, decimal book id",
+    "expected": "400 for all three and nothing saved",
+    "kind": "Missing or invalid input",
+    "actual": "register 400, add book 400, borrow 400; members 3, books 24",
+    "status": "PASS",
+    "detail": ""
+  }
+]

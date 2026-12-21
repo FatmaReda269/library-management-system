@@ -1,0 +1,110 @@
+UPLOAD TO GITHUB - creates a new repository OR updates an existing one
+=====================================================================
+
+1. Open this project folder in File Explorer. Click the address bar at the top,
+   type   powershell   and press Enter.
+2. Copy EVERYTHING between the two lines below, right-click inside PowerShell
+   to paste, then press Enter.
+3. Type a repository name (spaces become dashes), or press Enter.
+
+----------------------------- copy from here -----------------------------
+& {
+  if (-not (Test-Path .\vercel.json)) { Write-Host "ERROR: open PowerShell inside the project folder first." -ForegroundColor Red; return }
+  $env:GIT_CONFIG_COUNT = '1'; $env:GIT_CONFIG_KEY_0 = 'safe.directory'; $env:GIT_CONFIG_VALUE_0 = '*'
+  $env:Path += ";$env:ProgramFiles\Git\cmd;$env:LOCALAPPDATA\Programs\Git\cmd;$env:ProgramFiles\GitHub CLI;$env:LOCALAPPDATA\Programs\GitHub CLI"
+  foreach ($t in @(@('git', 'Git.Git'), @('gh', 'GitHub.cli'))) {
+    if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) {
+      Write-Host "Installing $($t[1]) ..." -ForegroundColor Cyan
+      winget install --id $t[1] -e --source winget --accept-package-agreements --accept-source-agreements
+      if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { Write-Host "Installed. Close this window, open PowerShell in the folder again and paste again." -ForegroundColor Yellow; return }
+    }
+  }
+  gh auth status --hostname github.com 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Sign in: copy the code shown, press Enter, paste it in the browser and authorize." -ForegroundColor Cyan
+    gh auth login --hostname github.com --git-protocol https --web
+  }
+  $user = gh api user --jq .login
+  $id = gh api user --jq .id
+  if (-not $user) { Write-Host "ERROR: GitHub sign-in did not finish. Paste again." -ForegroundColor Red; return }
+  Write-Host "Signed in as $user" -ForegroundColor Green
+  Write-Host "Project folder: $((Get-Location).Path)" -ForegroundColor DarkGray
+
+  # folder copied from another PC? it may still point to someone else's repository
+  $old = git remote get-url origin 2>$null
+  if ($old -and ($old -notmatch "github\.com[/:]$([regex]::Escape($user))/")) {
+    Write-Host ""
+    Write-Host "This folder is still linked to: $old" -ForegroundColor Yellow
+    Write-Host "That repository belongs to another GitHub account, not to $user." -ForegroundColor Yellow
+    if ((Read-Host "Upload to YOUR OWN GitHub ($user) instead? (Y/N)") -notmatch '^[yY]') { Write-Host "Stopped. Nothing was uploaded." -ForegroundColor Red; return }
+    $keep = ".git-old-" + (Get-Date -Format 'yyyyMMdd-HHmmss')
+    Rename-Item .git $keep -Force
+    Write-Host "Old link set aside in the folder $keep (you can delete it later)." -ForegroundColor DarkGray
+  }
+  if (-not (Test-Path .git)) { git init -q }
+  git config --local user.name $user
+  git config --local user.email "$id+$user@users.noreply.github.com"
+  git config --local core.safecrlf false
+  cmd /c 'git config --local --unset-all credential.https://github.com.helper >nul 2>&1'
+  cmd /c 'git config --local credential.https://github.com.helper ""'
+  cmd /c 'git config --local --add credential.https://github.com.helper "!gh auth git-credential"'
+
+  # ---- choose the repository (new or existing) ----
+  $url = git remote get-url origin 2>$null
+  if (-not $url) {
+    Write-Host ""
+    Write-Host "Repositories already on your GitHub:" -ForegroundColor Cyan
+    gh repo list $user --limit 30 --json name --jq '.[].name'
+    $name = Read-Host "Repository name - an existing one to update, or a new one to create (Enter = library-management-system)"
+    if (-not $name) { $name = 'library-management-system' }
+    $name = $name.Trim() -replace '^https://github.com/', '' -replace '\.git$', ''
+    if ($name -notmatch '/') { $name = "$user/$name" }
+    $owner, $short = $name -split '/', 2
+    $short = ($short -replace '[^A-Za-z0-9._-]+', '-').Trim('-')     # GitHub names cannot have spaces
+    $repo = "$owner/$short"
+    gh repo view $repo --json name 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+      Write-Host "$repo exists - it will be UPDATED with this folder." -ForegroundColor Cyan
+    } else {
+      $vis = '--private'
+      if ((Read-Host "$repo is new. Private or Public? Type P or U (Enter = Private)") -match '^[uU]') { $vis = '--public' }
+      gh repo create $repo $vis
+      if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: GitHub refused to create $repo (see the message above)." -ForegroundColor Red; return }
+      Write-Host "Created $repo" -ForegroundColor Green
+    }
+    git remote add origin "https://github.com/$repo.git"
+    $url = "https://github.com/$repo.git"
+  }
+  $web = $url -replace '\.git$', ''
+
+  # ---- main branch of that repository (main for a new one) ----
+  $branch = 'main'
+  $ref = git ls-remote --symref origin HEAD 2>$null | Select-String '^ref:'
+  if ($ref) { $branch = (($ref.ToString() -split '\s+')[1]) -replace '^refs/heads/', '' }
+
+  # ---- put this folder on top of what is already there (history kept) ----
+  git rev-parse --verify -q HEAD 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    git symbolic-ref HEAD "refs/heads/$branch"
+    git fetch -q origin $branch 2>$null
+    if ($LASTEXITCODE -eq 0) { git reset -q "origin/$branch" }
+  }
+
+  git add -A
+  git diff --cached --quiet
+  if ($LASTEXITCODE -eq 0) { Write-Host "Nothing changed since the last upload." -ForegroundColor Yellow }
+  else {
+    git diff --cached --stat | Select-Object -Last 1
+    $msg = Read-Host "Commit message (Enter = Version 2 - Folio redesign and productivity books)"
+    if (-not $msg) { $msg = 'Version 2 - Folio redesign and productivity books' }
+    git commit -q -m $msg
+  }
+  Write-Host "Uploading to $web ($branch) ..." -ForegroundColor Cyan
+  git push -u origin "HEAD:$branch"
+  if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: upload failed (see the message above)." -ForegroundColor Red; return }
+  Write-Host ""
+  Write-Host "DONE: $web" -ForegroundColor Green
+  Write-Host "If Vercel is already linked to this repo it redeploys by itself; otherwise Vercel > Add New > Project > import it." -ForegroundColor Green
+  if ((Read-Host "Not your PC? Sign out of GitHub here now? (Y/N)") -match '^[yY]') { gh auth logout --hostname github.com --user $user; Write-Host "Signed out." }
+}
+----------------------------- copy until here ----------------------------

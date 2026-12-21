@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set active = 'mine' %}
+{% block title %}My shelf{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow reveal">Your reading life</p>
+      <h1 class="display reveal" style="--d:.06s">My <em>shelf.</em></h1>
+    </div>
+    <div class="shelf-summary reveal" style="--d:.12s" id="summary"></div>
+  </div>
+
+  <div class="section-title"><h2>Reading <em>now</em></h2><span class="count">A book can be renewed once for 7 days, unless someone is waiting for it.</span></div>
+  <div class="loan-cards stagger" id="loans"><div class="skel" style="height:150px;border-radius:22px"></div><div class="skel" style="height:150px;border-radius:22px"></div></div>
+
+  <div class="section-title"><h2>Waiting for <em>approval</em></h2><span class="count">Collect the book from the desk once the librarian approves it.</span></div>
+  <div class="loan-cards stagger" id="pending"></div>
+
+  <div class="section-title"><h2>In the <em>queue</em></h2><span class="count">Returned copies go to the first member in line.</span></div>
+  <div class="loan-cards stagger" id="queue"></div>
+
+  <div class="section-title"><h2>History</h2><span class="count" id="histCount"></span></div>
+  <div class="card"><div class="timeline" id="history"></div></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/my_books.js"></script>
+{% endblock %}

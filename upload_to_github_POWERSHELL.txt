@@ -1,0 +1,59 @@
+UPLOAD THE PROJECT TO GITHUB (use this if Windows blocks upload_to_github.cmd)
+==============================================================================
+
+1. Open this project folder in File Explorer.
+   Click the address bar at the top (where the folder path is shown),
+   type   powershell   and press Enter.
+   A blue/black PowerShell window opens already inside this folder.
+
+2. Copy EVERYTHING between the two lines below (from  & {  to the last  } )
+   and paste it into PowerShell with a right-click (or Ctrl+V), then press Enter.
+
+3. Follow what it asks: sign in in the browser with the code it shows,
+   type a repository name (or press Enter), choose P or U.
+
+----------------------------- copy from here -----------------------------
+& {
+  if (-not (Test-Path .\vercel.json)) { Write-Host "ERROR: open PowerShell inside the project folder first (see step 1)." -ForegroundColor Red; return }
+  $env:GIT_CONFIG_COUNT = '1'; $env:GIT_CONFIG_KEY_0 = 'safe.directory'; $env:GIT_CONFIG_VALUE_0 = '*'
+  $env:Path += ";$env:ProgramFiles\Git\cmd;$env:LOCALAPPDATA\Programs\Git\cmd;$env:ProgramFiles\GitHub CLI;$env:LOCALAPPDATA\Programs\GitHub CLI"
+  foreach ($t in @(@('git', 'Git.Git'), @('gh', 'GitHub.cli'))) {
+    if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) {
+      Write-Host "Installing $($t[1]) ..." -ForegroundColor Cyan
+      winget install --id $t[1] -e --source winget --accept-package-agreements --accept-source-agreements
+      if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { Write-Host "Installed. Close this window, open PowerShell in the folder again and paste again." -ForegroundColor Yellow; return }
+    }
+  }
+  gh auth status --hostname github.com 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Sign in: copy the code shown, press Enter, paste it in the browser and authorize." -ForegroundColor Cyan
+    gh auth login --hostname github.com --git-protocol https --web
+  }
+  $user = gh api user --jq .login
+  $id = gh api user --jq .id
+  if (-not $user) { Write-Host "ERROR: GitHub sign-in did not finish. Paste again." -ForegroundColor Red; return }
+  Write-Host "Signed in as $user" -ForegroundColor Green
+  $repo = Read-Host "Repository name (press Enter for library-management-system)"
+  if (-not $repo) { $repo = 'lib-management-system brand new day' }
+  $vis = '--private'
+  if ((Read-Host "Private or Public? Type P or U (press Enter for Private)") -match '^[uU]') { $vis = '--public' }
+  if (-not (Test-Path .git)) { git init -q; git symbolic-ref HEAD refs/heads/main }
+  git config --local user.name $user
+  git config --local user.email "$id+$user@users.noreply.github.com"
+  git config --local core.safecrlf false
+  cmd /c 'git config --local --unset-all credential.https://github.com.helper >nul 2>&1'
+  cmd /c 'git config --local credential.https://github.com.helper ""'
+  cmd /c 'git config --local --add credential.https://github.com.helper "!gh auth git-credential"'
+  git add -A
+  git diff --cached --quiet
+  if ($LASTEXITCODE -ne 0) { git commit -q -m "Library Management System - Supabase + Vercel version" }
+  $branch = git rev-parse --abbrev-ref HEAD
+  git remote get-url origin 2>$null | Out-Null
+  if ($LASTEXITCODE -eq 0) { git push -u origin $branch } else { gh repo create $repo $vis --source . --remote origin --push }
+  if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: upload failed. If that name already exists on your GitHub, paste again and use another name." -ForegroundColor Red; return }
+  Write-Host ""
+  Write-Host "DONE: https://github.com/$user/$repo" -ForegroundColor Green
+  Write-Host "Next: Vercel > Add New > Project > import this repository." -ForegroundColor Green
+  if ((Read-Host "Not your PC? Sign out of GitHub here now? (Y/N)") -match '^[yY]') { gh auth logout --hostname github.com --user $user; Write-Host "Signed out." }
+}
+----------------------------- copy until here ----------------------------
