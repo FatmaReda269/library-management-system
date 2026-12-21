@@ -1,4 +1,5 @@
 """Flask application: routes only. Rules are in services.py, SQL in data_access.py."""
+import hashlib
 import os
 import secrets
 from datetime import date
@@ -8,19 +9,22 @@ import psycopg2
 from flask import Flask, jsonify, redirect, render_template, request, session
 
 from . import services as svc
+from .db import database_url, database_url_configured
 from .services import LMSError
 
 
 def create_app():
     app = Flask(__name__, static_folder="../static", template_folder="../templates")
     on_vercel = bool(os.environ.get("VERCEL"))
-    secret = os.environ.get("SECRET_KEY")
+    secret = (os.environ.get("SECRET_KEY") or "").strip()
+    if not secret and database_url_configured():
+        # No SECRET_KEY: derive a fixed key from the (secret) database URL, so every
+        # serverless copy of the app uses the same key and logins keep working.
+        # Setting SECRET_KEY is still better: then changing the database password
+        # does not log everyone out.
+        secret = hashlib.sha256(("folio-session:" + database_url()).encode()).hexdigest()
+        app.logger.warning("SECRET_KEY is not set, using a key derived from the database URL")
     if not secret:
-        if on_vercel:
-            # Vercel runs several short-lived copies of the app. Each copy would
-            # make its own random key, so a login made on one copy would be
-            # rejected by the next one. A fixed key is required there.
-            raise RuntimeError("SECRET_KEY must be set in the Vercel project's environment variables")
         # Local run without a key: use a random one. Sessions reset on every restart.
         secret = secrets.token_hex(32)
         app.logger.warning("SECRET_KEY is not set, using a random key (logins reset on restart)")
@@ -30,6 +34,18 @@ def create_app():
     # Vercel serves only HTTPS, so the login cookie can be marked Secure there.
     app.config["SESSION_COOKIE_SECURE"] = on_vercel
     app.json.sort_keys = False
+
+    if on_vercel and not database_url_configured():
+        @app.before_request
+        def setup_needed():
+            msg = ("Setup needed: the Vercel project has no DATABASE_URL. In Vercel open "
+                   "Settings > Environment Variables, add DATABASE_URL (the Supabase Transaction pooler "
+                   "connection string, port 6543) and SECRET_KEY (any long random text), then Redeploy.")
+            if request.path.startswith("/api/"):
+                return jsonify(error=msg), 503
+            return ("<!doctype html><meta charset=utf-8><title>Setup needed</title>"
+                    "<body style='font-family:system-ui;max-width:640px;margin:80px auto;padding:0 20px;line-height:1.6'>"
+                    "<h1>One step left</h1><p>" + msg + "</p></body>"), 503
 
     # ---------- helpers ----------
 

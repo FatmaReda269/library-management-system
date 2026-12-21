@@ -1,22 +1,23 @@
-UPLOAD THE PROJECT TO GITHUB (use this if Windows blocks upload_to_github.cmd)
-==============================================================================
+UPLOAD THIS PROJECT TO GITHUB - works from any PC and any GitHub account
+=======================================================================
 
-1. Open this project folder in File Explorer.
-   Click the address bar at the top (where the folder path is shown),
-   type   powershell   and press Enter.
-   A blue/black PowerShell window opens already inside this folder.
-
-2. Copy EVERYTHING between the two lines below (from  & {  to the last  } )
-   and paste it into PowerShell with a right-click (or Ctrl+V), then press Enter.
-
-3. Follow what it asks: sign in in the browser with the code it shows,
-   type a repository name (or press Enter), choose P or U.
+1. Open the project folder in File Explorer (the folder that has vercel.json).
+   Click the address bar, type   powershell   and press Enter.
+2. Copy EVERYTHING between the two lines below, right-click inside PowerShell to
+   paste, and press Enter.
+3. Sign in if asked. Then type a repository name (existing = update it,
+   new = create it) or press Enter.
 
 ----------------------------- copy from here -----------------------------
 & {
-  if (-not (Test-Path .\vercel.json)) { Write-Host "ERROR: open PowerShell inside the project folder first (see step 1)." -ForegroundColor Red; return }
-  $env:GIT_CONFIG_COUNT = '1'; $env:GIT_CONFIG_KEY_0 = 'safe.directory'; $env:GIT_CONFIG_VALUE_0 = '*'
+  # ================= Upload this folder to GitHub (works from any PC, any account) =================
+  if (-not (Test-Path .\vercel.json)) { Write-Host "ERROR: open PowerShell INSIDE the project folder first (the folder that has vercel.json)." -ForegroundColor Red; return }
+  $env:GIT_CONFIG_COUNT = '2'; $env:GIT_CONFIG_KEY_0 = 'safe.directory'; $env:GIT_CONFIG_VALUE_0 = '*'
+  $env:GIT_CONFIG_KEY_1 = 'core.longpaths'; $env:GIT_CONFIG_VALUE_1 = 'true'
+  $env:GIT_TERMINAL_PROMPT = '0'
   $env:Path += ";$env:ProgramFiles\Git\cmd;$env:LOCALAPPDATA\Programs\Git\cmd;$env:ProgramFiles\GitHub CLI;$env:LOCALAPPDATA\Programs\GitHub CLI"
+
+  # 1. tools
   foreach ($t in @(@('git', 'Git.Git'), @('gh', 'GitHub.cli'))) {
     if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) {
       Write-Host "Installing $($t[1]) ..." -ForegroundColor Cyan
@@ -24,36 +25,113 @@ UPLOAD THE PROJECT TO GITHUB (use this if Windows blocks upload_to_github.cmd)
       if (-not (Get-Command $t[0] -ErrorAction SilentlyContinue)) { Write-Host "Installed. Close this window, open PowerShell in the folder again and paste again." -ForegroundColor Yellow; return }
     }
   }
+
+  # 2. sign in (whoever is using this PC)
   gh auth status --hostname github.com 2>$null | Out-Null
   if ($LASTEXITCODE -ne 0) {
     Write-Host "Sign in: copy the code shown, press Enter, paste it in the browser and authorize." -ForegroundColor Cyan
     gh auth login --hostname github.com --git-protocol https --web
   }
-  $user = gh api user --jq .login
-  $id = gh api user --jq .id
+  $user = gh api user --jq .login 2>$null
+  $id = gh api user --jq .id 2>$null
   if (-not $user) { Write-Host "ERROR: GitHub sign-in did not finish. Paste again." -ForegroundColor Red; return }
   Write-Host "Signed in as $user" -ForegroundColor Green
-  $repo = Read-Host "Repository name (press Enter for library-management-system)"
-  if (-not $repo) { $repo = 'lib-management-system brand new day' }
-  $vis = '--private'
-  if ((Read-Host "Private or Public? Type P or U (press Enter for Private)") -match '^[uU]') { $vis = '--public' }
-  if (-not (Test-Path .git)) { git init -q; git symbolic-ref HEAD refs/heads/main }
+  Write-Host "Folder: $((Get-Location).Path)" -ForegroundColor DarkGray
+
+  # 3. a long folder path (WhatsApp, Downloads...) breaks git on Windows: work from a short copy
+  $src = (Get-Location).Path
+  if ($src.Length -gt 70) {
+    $dst = Join-Path $env:USERPROFILE 'library-upload'
+    Write-Host "The folder path is very long, copying the project to $dst ..." -ForegroundColor Cyan
+    robocopy $src $dst /MIR /XD .git .git-old-* /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { Write-Host "ERROR: could not copy the project to $dst." -ForegroundColor Red; return }
+    Set-Location $dst
+    Write-Host "Working from: $dst  (next time you can paste the script directly in this folder)" -ForegroundColor DarkGray
+  }
+
+  # 4. git data that came with a copy (other account, broken by WhatsApp/zip) is set aside
+  if (Test-Path .git) {
+    $okGit = $true
+    git status --porcelain 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { $okGit = $false }
+    $cur0 = git remote get-url origin 2>$null
+    if ($cur0 -and ($cur0 -notmatch "github\.com[/:]$([regex]::Escape($user))/")) { $okGit = $false }
+    if (-not $okGit) {
+      $keep = '.git-old-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+      Rename-Item .git $keep -Force
+      Write-Host "Old git data from the copied folder set aside in $keep" -ForegroundColor DarkGray
+    }
+  }
+  if (-not (Test-Path .git)) { git init -q }
+  Add-Content .git\info\exclude '.git-old-*' -ErrorAction SilentlyContinue
   git config --local user.name $user
   git config --local user.email "$id+$user@users.noreply.github.com"
   git config --local core.safecrlf false
   cmd /c 'git config --local --unset-all credential.https://github.com.helper >nul 2>&1'
   cmd /c 'git config --local credential.https://github.com.helper ""'
   cmd /c 'git config --local --add credential.https://github.com.helper "!gh auth git-credential"'
+
+  # 5. which repository: keep the current one only if it is THIS user's and still exists
+  $repo = $null
+  $cur = git remote get-url origin 2>$null
+  if ($cur -and ($cur -match 'github\.com[/:]([^/]+)/([^/]+?)(\.git)?/?$') -and ($Matches[1] -eq $user)) {
+    $candidate = "$($Matches[1])/$($Matches[2])"
+    gh repo view $candidate --json name 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { $repo = $candidate }
+  }
+  if ($cur -and -not $repo) { Write-Host "Ignoring the old link in this folder ($cur) - it is not a repository of $user." -ForegroundColor Yellow }
+  if (-not $repo) {
+    Write-Host ""
+    Write-Host "Repositories on $user's GitHub:" -ForegroundColor Cyan
+    gh repo list $user --limit 40 --json name --jq '.[].name'
+    $name = Read-Host "Type a repository name: an existing one from the list to UPDATE it, or a new name to CREATE it (Enter = library-management-system)"
+    if (-not $name) { $name = 'library-management-system' }
+    $name = ($name.Trim() -replace '^https?://github\.com/', '' -replace '\.git$', '').Trim('/')
+    if ($name -match '/') { $name = ($name -split '/')[-1] }                   # always the signed-in user's account
+    $name = ($name -replace '[^A-Za-z0-9._-]+', '-').Trim('-', '.')            # no spaces or symbols
+    if (-not $name) { $name = 'library-management-system' }
+    $repo = "$user/$name"
+    gh repo view $repo --json name 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+      Write-Host "$repo already exists - it will be UPDATED with this folder." -ForegroundColor Cyan
+    } else {
+      $vis = '--private'
+      if ((Read-Host "Creating $repo. Private or Public? Type P or U (Enter = Private)") -match '^[uU]') { $vis = '--public' }
+      gh repo create $repo $vis
+      if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: GitHub could not create $repo (reason above). Paste again and choose another name." -ForegroundColor Red; return }
+      Write-Host "Created $repo" -ForegroundColor Green
+      Start-Sleep -Seconds 2
+    }
+  }
+  git remote remove origin 2>$null
+  git remote add origin "https://github.com/$repo.git"
+
+  # 6. put the folder on top of whatever is on GitHub (never rejected, history kept)
+  $branch = 'main'
+  $ref = git ls-remote --symref origin HEAD 2>$null | Select-String '^ref:'
+  if ($ref) { $branch = (($ref.ToString() -split '\s+')[1]) -replace '^refs/heads/', '' }
+  git symbolic-ref HEAD "refs/heads/$branch"
+  git fetch -q origin $branch 2>$null
+  if ($LASTEXITCODE -eq 0) { git reset -q --soft "origin/$branch" } else { git update-ref -d HEAD 2>$null }
   git add -A
+  git rev-parse -q --verify HEAD 2>$null | Out-Null
+  $noHead = ($LASTEXITCODE -ne 0)
   git diff --cached --quiet
-  if ($LASTEXITCODE -ne 0) { git commit -q -m "Library Management System - Supabase + Vercel version" }
-  $branch = git rev-parse --abbrev-ref HEAD
-  git remote get-url origin 2>$null | Out-Null
-  if ($LASTEXITCODE -eq 0) { git push -u origin $branch } else { gh repo create $repo $vis --source . --remote origin --push }
-  if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: upload failed. If that name already exists on your GitHub, paste again and use another name." -ForegroundColor Red; return }
+  $changed = ($LASTEXITCODE -ne 0)
+  if ($noHead -or $changed) {
+    $msg = Read-Host "Commit message (Enter = Library Management System update)"
+    if (-not $msg) { $msg = 'Library Management System update' }
+    git commit -q -m $msg
+  } else { Write-Host "No changes since the last upload." -ForegroundColor Yellow }
+
+  # 7. upload (one retry)
+  Write-Host "Uploading to https://github.com/$repo ($branch) ..." -ForegroundColor Cyan
+  git push -u origin "HEAD:$branch"
+  if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 3; git push -u origin "HEAD:$branch" }
+  if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: upload failed (reason above). Check the internet connection and paste again." -ForegroundColor Red; return }
   Write-Host ""
-  Write-Host "DONE: https://github.com/$user/$repo" -ForegroundColor Green
-  Write-Host "Next: Vercel > Add New > Project > import this repository." -ForegroundColor Green
+  Write-Host "DONE: https://github.com/$repo" -ForegroundColor Green
+  Write-Host "Vercel: if this repo is already connected it redeploys by itself; otherwise Add New > Project > import it." -ForegroundColor Green
   if ((Read-Host "Not your PC? Sign out of GitHub here now? (Y/N)") -match '^[yY]') { gh auth logout --hostname github.com --user $user; Write-Host "Signed out." }
 }
 ----------------------------- copy until here ----------------------------

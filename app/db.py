@@ -43,15 +43,41 @@ def normalize_url(url):
     return urlunparse(parsed._replace(query=urlencode(params)))
 
 
+def database_url_configured():
+    """True when one of the connection variables is set (always needed on Vercel)."""
+    return any(os.environ.get(n) for n in ("DATABASE_URL", "POSTGRES_URL", "SUPABASE_DB_URL"))
+
+
 def database_url():
     for name in ("DATABASE_URL", "POSTGRES_URL", "SUPABASE_DB_URL"):
         value = os.environ.get(name)
         if value:
-            return normalize_url(value)
+            return normalize_url(value.strip())
     return DEFAULT_URL
 
 
 DATABASE_URL = database_url()
+
+
+_schema_ok = False
+
+
+def _ensure_schema(conn):
+    """Version 2 added two optional columns to books (cover_url, description).
+    If the database is still on version 1, add them once, so the app works
+    even before database/productive_books.sql has been run. Never fails a request."""
+    global _schema_ok
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS n FROM information_schema.columns "
+                        "WHERE table_name = 'books' AND column_name IN ('cover_url', 'description')")
+            if cur.fetchone()["n"] < 2:
+                cur.execute("ALTER TABLE books ADD COLUMN IF NOT EXISTS cover_url VARCHAR(300)")
+                cur.execute("ALTER TABLE books ADD COLUMN IF NOT EXISTS description VARCHAR(600)")
+        conn.commit()
+        _schema_ok = True
+    except Exception:
+        conn.rollback()
 
 
 @contextmanager
@@ -59,6 +85,8 @@ def get_cursor():
     """One connection per request. Commit if everything worked, roll back if not,
     so a borrow never leaves half of its changes in the database."""
     conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor, connect_timeout=10)
+    if not _schema_ok:
+        _ensure_schema(conn)
     try:
         cur = conn.cursor()
         yield cur
